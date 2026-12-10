@@ -24,7 +24,7 @@ if importlib.util.find_spec("PyQt"):
         QSizePolicy, QSpacerItem,
         QAbstractItemView, QAbstractScrollArea, QScrollArea,
         QLabel, QLineEdit, QPlainTextEdit,
-        QPushButton, QToolButton, QListWidget, QListWidgetItem,
+        QPushButton, QToolButton, QListWidget, QListWidgetItem, QListView,
         QProgressBar, QMenuBar, QStatusBar,
         QMenu, QAction,
         QDomDocument, QDomElement, QTextCursor)
@@ -43,7 +43,7 @@ else:
         QSizePolicy, QSpacerItem,
         QAbstractItemView, QAbstractScrollArea, QScrollArea,
         QLabel, QLineEdit, QPlainTextEdit,
-        QPushButton, QToolButton, QListWidget, QListWidgetItem,
+        QPushButton, QToolButton, QListWidget, QListWidgetItem, QListView,
         QProgressBar, QMenuBar, QStatusBar,
         QMenu, QAction,
         QDomDocument, QDomElement, QTextCursor)
@@ -288,6 +288,8 @@ class Ui_MainWindow(object):
         self.actionHelp.setObjectName("actionHelp")
         self.actionLoadLayerStyles = QAction(parent=MainWindow)
         self.actionLoadLayerStyles.setObjectName("actionLoadLayerStyles")
+        self.actionDropTables = QAction(parent=MainWindow)
+        self.actionDropTables.setObjectName("actionDropTables")
         self.menuMain.addAction(self.actionConnect)
         self.menuMain.addAction(self.actionSelectSchema)
         self.menuMain.addSeparator()
@@ -300,6 +302,7 @@ class Ui_MainWindow(object):
         self.menuSchemas.addAction(self.actionLoadcsvData)
         self.menuSchemas.addAction(self.actionCreateIndexes)
         self.menuSchemas.addAction(self.actionCreateViews)
+        self.menuSchemas.addAction(self.actionDropTables)
         self.menuLayers.addAction(self.actionLayersSchema)
         self.menuLayers.addSeparator()
         self.menuLayers.addAction(self.actionCreateLayers)
@@ -338,6 +341,7 @@ class Ui_MainWindow(object):
         self.actionAbout.setText(_translate("MainWindow", "About"))
         self.actionHelp.setText(_translate("MainWindow", "Help"))
         self.actionLoadLayerStyles.setText(_translate("MainWindow", "Define Layer Styles"))
+        self.actionDropTables.setText(_translate("MainWindow", "Drop Tables"))
 
 
 if __name__ == "__main__":

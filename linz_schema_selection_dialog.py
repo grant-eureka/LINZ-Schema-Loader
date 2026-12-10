@@ -47,14 +47,20 @@ class SchemaSelectionDialog(QDialog):
         # set buttons same as QMessageBox standard buttons
         self.ui.okButton.setText(
             parent.standardOkButton.text().replace("&", ""))
-        self.ui.okButton.setIcon(parent.standardOkButton.icon())
-        self.ui.okButton.setIconSize(parent.standardOkButton.iconSize())
-        self.ui.okButton.setFont(parent.standardOkButton.font())
+        self.ui.okButton.setIcon(
+            parent.standardOkButton.icon())
+        self.ui.okButton.setIconSize(
+            parent.standardOkButton.iconSize())
+        self.ui.okButton.setFont(
+            parent.standardOkButton.font())
         self.ui.cancelButton.setText(
             parent.standardCancelButton.text().replace("&", ""))
-        self.ui.cancelButton.setIcon(parent.standardCancelButton.icon())
-        self.ui.cancelButton.setIconSize(parent.standardCancelButton.iconSize())
-        self.ui.cancelButton.setFont(parent.standardCancelButton.font())
+        self.ui.cancelButton.setIcon(
+            parent.standardCancelButton.icon())
+        self.ui.cancelButton.setIconSize(
+            parent.standardCancelButton.iconSize())
+        self.ui.cancelButton.setFont(
+            parent.standardCancelButton.font())
 
     def ok(self):
         selection = self.ui.schemaList.currentRow()

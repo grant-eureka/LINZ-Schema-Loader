@@ -91,6 +91,12 @@ Install LINZ Schema Loader from the QGIS plugin menu or set-up as a stand-alone 
     The views are predefined and use known relations.<br/>
     The view creation script "linz_schema_views.sql" will require ongoing maintenance to keep up with LINZ data format changes. 
     Note that "{schema}" automatically gets replaced by the selected schema when creating views.<br/>
+<br/>
+    • Drop Tables - 
+    Allows the dropping of selected tables and views from a GIS schema.<br/>
+    Tables not imported by LINZ Schema Loader, from the *.csv files may not be listed.<br/>
+    Select the objects to be dropped from the provided list and confirm for deletion.<br/>
+    This operation is non-reversable, so the data would have to be imported again from the *.csv file.<br/>
 </p>
 <h3>Map Layers Menu</h3>
 <p>
@@ -108,7 +114,7 @@ Install LINZ Schema Loader from the QGIS plugin menu or set-up as a stand-alone 
     Relationships are defined for known common primary key-foreign key LINZ data tables.<br/>
     This enables rapid linking between tables using indexed fields.<br/>
     The relationships definition script will require ongoing maintenance to keep up with LINZ data format changes.  
-    This is a comma delimited text file "linz_schema_joins.csv" with four columns (tablename, primaryKey, referenceTablename, foreignKey).<br/>
+    This is a comma delimited text file "linz_schema_joins.csv" with four or six columns (tablename,primaryKey1[,primaryKey2],referenceTablename,foreignKey1[,foreignKey2]).<br/>
 <br/>
     • Define Layer Styles -
     This options loads a set of feature styles into a QGIS project.<br/>

@@ -29,7 +29,7 @@ try:
             QSizePolicy, QSpacerItem,
             QAbstractItemView, QAbstractScrollArea, QScrollArea,
             QLabel, QLineEdit, QPlainTextEdit,
-            QPushButton, QToolButton, QListWidget, QListWidgetItem,
+            QPushButton, QToolButton, QListWidget, QListWidgetItem, QListView,
             QProgressBar, QMenuBar, QStatusBar, QMenu)
         from qgis.PyQt.QtXml import (
             QDomDocument, QDomElement)
@@ -52,7 +52,7 @@ try:
             QSizePolicy, QSpacerItem,
             QAbstractItemView, QAbstractScrollArea, QScrollArea,
             QLabel, QLineEdit, QPlainTextEdit,
-            QPushButton, QToolButton, QListWidget, QListWidgetItem,
+            QPushButton, QToolButton, QListWidget, QListWidgetItem, QListView,
             QProgressBar, QMenuBar, QStatusBar, QMenu)
         from PyQt6.QtXml import (
             QDomDocument, QDomElement)

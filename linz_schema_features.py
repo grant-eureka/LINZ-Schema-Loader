@@ -289,10 +289,11 @@ class FeaturesActions():
               "\nlimit 1"
         crss = Database.readDatabase(parent, cnx, sql)
         lcrs = None
-        for crs in crss:
-            lcrs = QgsCoordinateReferenceSystem(crs[1])
-            if lcrs is None:
-                lcrs = QgsCoordinateReferenceSystem.createFromWkt(crss[1])
+        if crss:
+            for crs in crss:
+                lcrs = QgsCoordinateReferenceSystem(crs[1])
+                if lcrs is None:
+                    lcrs = QgsCoordinateReferenceSystem.createFromWkt(crss[1])
         return lcrs
 
     # /getProjectCRS
@@ -460,30 +461,52 @@ class FeaturesActions():
                     primaryTable = row[0]
                     primaryLayers = self.getTableLayers(
                         "mysql", schemaname, primaryTable, True)
-                    primaryField = row[1]
+                    primaryField1 = row[1]
                     # isPrimaryTable = Database.isTableExist(
                     #     parent, cnx, schemaname, primaryTable)
-                    refTable = row[2]
-                    refLayers = self.getTableLayers(
-                        "mysql", schemaname, refTable, True)
-                    refField = row[3]
+                    if len(row) == 6:
+                        primaryField2 = row[2]
+                        refTable = row[3]
+                        refLayers = self.getTableLayers(
+                            "mysql", schemaname, refTable, True)
+                        refField1 = row[4]
+                        refField2 = row[5]
+                    else:
+                        primaryField2 = None
+                        refTable = row[2]
+                        refLayers = self.getTableLayers(
+                            "mysql", schemaname, refTable, True)
+                        refField1 = row[3]
+                        refField2 = None
                     if len(primaryLayers) > 0 and len(refLayers) > 0:
                         for primaryLayer in primaryLayers:
                             for refLayer in refLayers:
                                 if self.isRelationExist(
                                    existingRelations,
-                                   primaryLayer, primaryField,
-                                   refLayer, refField):
+                                   primaryLayer, primaryField1, primaryField2,
+                                   refLayer, refField1, refField2):
                                     old += 1
                                 else:
                                     rel = QgsRelation()
                                     rel.setReferencedLayer(primaryLayer.id())
                                     rel.setReferencingLayer(refLayer.id())
-                                    rel.addFieldPair(refField, primaryField)
-                                    name = f'{primaryLayer.name()}.' \
-                                        f'{primaryField} : ' \
-                                        f'{refLayer.name()}.' \
-                                        f'{refField}'
+                                    rel.addFieldPair(
+                                        refField1, primaryField1)
+                                    if primaryField2 is None:
+                                        name = \
+                                            f'{primaryLayer.name()}.' \
+                                            f'{primaryField1} : ' \
+                                            f'{refLayer.name()}.' \
+                                            f'{refField1}'
+                                    else:
+                                        rel.addFieldPair(
+                                            refField2, primaryField2)
+                                        name = \
+                                            f'{primaryLayer.name()}.' \
+                                            f'{primaryField1},{primaryField2}' \
+                                            ' : ' \
+                                            f'{refLayer.name()}.' \
+                                            f'{refField1},{refField2}'
                                     rel.setName(name)
                                     rel.setStrength(
                                         Qgis.RelationshipStrength.Association)
@@ -498,9 +521,12 @@ class FeaturesActions():
                                         log = '    invalid relation:\n' \
                                               f'{primaryLayer.name()}:' \
                                               f'{primaryTable}.' \
-                                              f'{primaryField} ' \
+                                              f'{primaryField1},' \
+                                              f'{primaryField2} ' \
                                               f'=> {refLayer.name()}:' \
-                                              f'{refTable}.{refField}'
+                                              f'{refTable}.' \
+                                              f'{refField1},' \
+                                              f'{refField2}'
                                         parent.appendLog(log)
                 cnt += 1
         parent.appendLog(f'    {cnt} relations read.')
@@ -509,22 +535,39 @@ class FeaturesActions():
     # /processRelationsFile
 
     def isRelationExist(self, existingRelations,
-                        primaryLayer, primaryField, refLayer, refField):
+                        primaryLayer, primaryField1, primaryField2,
+                        refLayer, refField1, refField2):
         """Test if relation already exists.
         """
         # for existingRelation in existingRelations:
         #     print(existingRelation)
         for relation in existingRelations:
-            if relation.primaryLayer == primaryLayer.name() and \
-               relation.primaryField == primaryField and \
-               relation.refLayer == refLayer.name() and \
-               relation.refField == refField:
-                return True
-            if relation.primaryLayer == refLayer.name() and \
-               relation.primaryField == refField and \
-               relation.refLayer == primaryLayer.name() and \
-               relation.refField == primaryField:
-                return True
+            if primaryField2 is None:
+                if relation.primaryLayer == primaryLayer.name() and \
+                   relation.primaryField1 == primaryField1 and \
+                   relation.refLayer == refLayer.name() and \
+                   relation.refField1 == refField1:
+                    return True
+                if relation.primaryLayer == refLayer.name() and \
+                   relation.primaryField1 == refField1 and \
+                   relation.refLayer == primaryLayer.name() and \
+                   relation.refField1 == primaryField1:
+                    return True
+            else:
+                if relation.primaryLayer == primaryLayer.name() and \
+                   relation.primaryField1 == primaryField1 and \
+                   relation.primaryField2 == primaryField2 and \
+                   relation.refLayer == refLayer.name() and \
+                   relation.refField1 == refField1 and \
+                   relation.refField2 == refField2:
+                    return True
+                if relation.primaryLayer == refLayer.name() and \
+                   relation.primaryField1 == refField1 and \
+                   relation.primaryField2 == refField2 and \
+                   relation.refLayer == primaryLayer.name() and \
+                   relation.refField1 == primaryField1 and \
+                   relation.refField2 == primaryField2:
+                    return True
         return False
     # /isRelationExist
 
@@ -538,8 +581,12 @@ class FeaturesActions():
         for relationName in relationNames:
             relation = QgsProject.instance().relationManager().relation(
                 relationName)
-            kField = next(iter(relation.fieldPairs().keys()))
-            vField = next(iter(relation.fieldPairs().values()))
+            iterRel = iter(relation.fieldPairs().keys())
+            kField1 = next(iterRel)
+            kField2 = next(iterRel, None)
+            iterRel = iter(relation.fieldPairs().values())
+            vField1 = next(iterRel)
+            vField2 = next(iterRel, None)
             kStorageType = relation.referencedLayer().storageType()
             vStorageType = relation.referencingLayer().storageType()
             # parent.appendLog(f'referencedLayer type {storageType}')  # debug
@@ -578,16 +625,13 @@ class FeaturesActions():
             if isSchemas:
                 relationItem = RelationItems(
                     relation.referencedLayer().name(),
-                    vField,
+                    vField1, vField2,
                     relation.referencingLayer().name(),
-                    kField)
+                    kField1, kField2)
                 relationItems.append(relationItem)
 
         # for relationItem in relationItems:
-        #     parent.appendLog(f'{relationItem.primaryLayer}.'
-        #                    f'{relationItem.primaryField} > '
-        #                    f'{relationItem.refLayer}.'
-        #                    f'{relationItem.refField}')
+        #     parent.appendLog(f'{relationItem.text()}')
         parent.appendLog(f'    {len(relationItems)} existing relations.')
         return relationItems
     # /getRelations
@@ -708,7 +752,7 @@ class FeaturesActions():
         parent.appendLog(f"Opening project '{projectFile}'...")
         project = QgsProject.instance()
         try:
-            if project.read(projectFile):
+            if project.fileName():
                 title = project.title()
                 parent.appendLog(f'Opened project {title}')
                 parent.appendLog('Updating map styles...')
@@ -980,11 +1024,11 @@ class FeaturesActions():
     def addProjectTopoStylesdb(self, parent, stylesdb, projectFile):
         """Add styles database to database.
         """
-        parent.appendLog(f"Opening project '{projectFile}'...")
         styledbName = stylesdb.fileName()
+        parent.appendLog(f"Opening project '{projectFile}'...")
         project = QgsProject.instance()
         try:
-            if project.read(projectFile):
+            if project.fileName():
                 title = project.title()
                 parent.appendLog(f'Opened project {title}')
                 projectStyledb = project.styleSettings()
@@ -1373,6 +1417,8 @@ class FeaturesActions():
         FeaturesActions.exportTopoProject(styleFolder, projectFile)
         projectFile = r"/gis/qgis/Grant/GIS/NZ Properties.qgs"
         FeaturesActions.exportTopoProject(styleFolder, projectFile)
+        projectFile = r"/gis/qgis/Grant/GIS/NZ Roads.qgs"
+        FeaturesActions.exportTopoProject(styleFolder, projectFile)
         #
         print(f'Exit {file}')
         app.exitQgis()
@@ -1490,6 +1536,8 @@ class FeaturesActions():
             styleFile = table.lower().replace('_', '-') + '.qml'
         elif path:
             styleFile = path + '.qml'
+        if styleFile is None:
+            styleFile = layer.name().replace(" ", "_") + '.qml'
         return styleFile
     # /getStyleFileName
 

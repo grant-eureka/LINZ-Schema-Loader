@@ -390,6 +390,7 @@ selection-color: rgb(0, 0, 0);
     <addaction name="actionLoadcsvData"/>
     <addaction name="actionCreateIndexes"/>
     <addaction name="actionCreateViews"/>
+    <addaction name="actionDropTables"/>
    </widget>
    <widget class="QMenu" name="menuLayers">
     <property name="title">
@@ -546,6 +547,11 @@ color: rgb(0, 115, 0);</string>
   <action name="actionLoadLayerStyles">
    <property name="text">
     <string>Define Layer Styles</string>
+   </property>
+  </action>
+  <action name="actionDropTables">
+   <property name="text">
+    <string>Drop Tables</string>
    </property>
   </action>
  </widget>
