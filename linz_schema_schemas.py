@@ -29,9 +29,11 @@ else:
 if importlib.util.find_spec("linz_schema_utilities"):
     from linz_schema_utilities import MessageBoxes, Utilities
     from linz_schema_database import Database, SQLError, ER_DUP_ENTRY
+    from linz_schema_drop_tables_dialog import SchemaDropTablesDialog
 else:
     from .linz_schema_utilities import MessageBoxes, Utilities
     from .linz_schema_database import Database, SQLError, ER_DUP_ENTRY
+    from .linz_schema_drop_tables_dialog import SchemaDropTablesDialog
 
 # List of LINZ depricated tables
 # keep as still used:    'nz_roads_organisation'
@@ -83,11 +85,13 @@ class Counters():
     WRITE = 1
     FAIL = 2
     DUPLICATE = 4
+    NOWHERE = 8
 
     readCnt = 0
     writeCnt = 0
     failCnt = 0
     duplicateCnt = 0
+    nowhereCnt = 0
 
     def __init__(self):
         self.reset()
@@ -96,7 +100,8 @@ class Counters():
         return f'Total read : {self.readCnt} ' \
                f'Total write : {self.writeCnt} ' \
                f'Total fail : {self.failCnt} ' \
-               f'Total duplicate : {self.duplicateCnt}'
+               f'Total duplicate : {self.duplicateCnt}' \
+               f'Total missing geometry : {self.nowhereCnt}'
 
     def increment(self, key):
         """Increment a counter.
@@ -112,6 +117,8 @@ class Counters():
                 self.failCnt += 1
             case self.DUPLICATE:
                 self.duplicateCnt += 1
+            case self.NOWHERE:
+                self.nowhereCnt += 1
 
     def reset(self):
         """Reset all counters to 0.
@@ -120,6 +127,7 @@ class Counters():
         self.writeCnt = 0
         self.failCnt = 0
         self.duplicateCnt = 0
+        self.nowhereCnt = 0
     # /reset
 # /Counters
 
@@ -139,7 +147,6 @@ class SchemasActions():
     def requestSchemaCreate(self, parent, cnx, schemaname, description):
         """Checks before creating database schema.
         """
-        parent.appendLog(f'requestSchemaCreate {schemaname} : {description}')
         if Database.isSchemaExist(parent, cnx, schemaname):
             if Database.isGISSchemaExist(parent, cnx, schemaname):
                 MessageBoxes.messageBox(
@@ -455,7 +462,7 @@ class SchemasActions():
         """Delete database schema.
         """
         parent.setCursor(Qt.CursorShape.WaitCursor)
-        parent.appendLog(f'Droping schema {schemaname}...')
+        parent.appendLog(f'Drop schema {schemaname}...')
         sql = f"DROP SCHEMA {schemaname}"
         Database.executeSQL(parent, cnx, sql)
         sql = "REVOKE ALL " \
@@ -465,6 +472,135 @@ class SchemasActions():
         parent.appendLog(f'Dropped schema {schemaname}')
         parent.unsetCursor()
     # /dropSchema
+
+    def requestTableDrop(self, parent, cnx, schemaname):
+        """Checks before removing database gis tables.
+        """
+        if Database.isSchemaExist(parent, cnx, schemaname):
+            parent.appendLog('\nSelect GIS Tables to drop...')
+            self.gisTables = None
+            tables = self.getGISTables(parent, cnx, schemaname)
+            dlg = SchemaDropTablesDialog(self, parent, tables)
+            if dlg.exec():
+                if self.gisTables is None:
+                    parent.appendLog('No tables selected')
+                    return False
+                msg = "Commit dropping tables?\n"
+                for table in self.gisTables:
+                    msg += "  " + table[1] + \
+                           "\n\nNOTE: THIS OPERATION IS NOT REVERSABLE\n"
+                if MessageBoxes.messageBox(
+                   parent,
+                   MessageBoxes.QUESTION,
+                   Utilities.getApptitle(parent),
+                   msg,
+                   MessageBoxes.YES_NO) == MessageBoxes.YES.value:
+                    self.dropTables(parent, cnx, schemaname, self.gisTables)
+                else:
+                    parent.appendLog('Drop GIS Tables cancelled')
+                    return False
+            else:
+                parent.appendLog('Drop GIS Tables cancelled')
+                return False
+        return True
+    # /requestTableDrop
+
+    def dropTables(self, parent, cnx, schemaname, tables):
+        """Drop list of database tables.
+        """
+        parent.setCursor(Qt.CursorShape.WaitCursor)
+        parent.appendLog(f"Drop objects from {schemaname}...")
+        for table in tables:
+            parent.appendLog(f"  drop {table[1]}...")
+            if table[0] == "TABLE" or table[0] == "FEATURE TABLE":
+                sql = f"DROP TABLE IF EXISTS {schemaname}.{table[1]};"
+                Database.executeSQL(parent, cnx, sql, silent=True)
+            elif table[0] == "VIEW" or table[0] == "FEATURE VIEW":
+                sql = f"DROP VIEW IF EXISTS {schemaname}.{table[1]};"
+                Database.executeSQL(parent, cnx, sql, silent=True)
+            if table[0] == "FEATURE TABLE" or table[0] == "FEATURE VIEW":
+                sql = \
+                    f"{Database.getCRUD(4)} "\
+                    f"FROM {schemaname}.geometry_columns " \
+                    "WHERE f_table_schema=%s AND f_table_name=%s;"
+                par = tuple([schemaname, table[1]])
+                Database.executeSQL(parent, cnx, sql, par, silent=True)
+            sql = \
+                f"{Database.getCRUD(4)} "\
+                f"FROM {schemaname}.table_datasets " \
+                "WHERE schemaname=%s AND tablename=%s;"
+            par = tuple([schemaname, table[1]])
+            Database.executeSQL(parent, cnx, sql, par, silent=True)
+            Database.commit(parent, cnx)
+            parent.appendLog(f"    {table[1]} dropped")
+        parent.appendLog(f"Finished dropping objects from {schemaname}...")
+        parent.unsetCursor()
+        return True
+    # /dropTables
+
+    def getGISTables(self, parent, cnx, schemaname):
+        """Get GIS tables from a database schema.
+        """
+        sql = f"{Database.getCRUD(2)} " \
+              "(case t.table_type when 'BASE TABLE' then 'FEATURE TABLE' " \
+              "else 'FEATURE VIEW' end) table_type, t.table_name\n" \
+              "from information_schema.TABLES as t\n" \
+              "inner join information_schema.COLUMNS c\n" \
+              "ON c.TABLE_CATALOG = t.TABLE_CATALOG " \
+              "AND c.TABLE_SCHEMA = t.TABLE_SCHEMA " \
+              "AND c.TABLE_NAME = t.TABLE_NAME\n" \
+              "where t.TABLE_SCHEMA=%s\n" \
+              "group by t.table_type, t.table_name\n" \
+              "having sum(case c.column_type when 'point' then 1 " \
+              "when 'linestring' then 1 when 'polygon' then 1 " \
+              "when 'multipoint' then 1 when 'multilinestring' then 1 " \
+              "when 'multipolygon' then 1 when 'geometrycollection' then 1 " \
+              "when 'geometry' then 1 else 0 end) > 0\n" \
+              "union distinct\n" \
+              f"{Database.getCRUD(2)} \n" \
+              "(case t.table_type when 'BASE TABLE' then 'TABLE' " \
+              "else t.table_type end) table_type, t.table_name\n" \
+              "from information_schema.TABLES as t\n" \
+              "inner join information_schema.COLUMNS c\n" \
+              "ON c.TABLE_CATALOG = t.TABLE_CATALOG " \
+              "AND c.TABLE_SCHEMA = t.TABLE_SCHEMA " \
+              "AND c.TABLE_NAME = t.TABLE_NAME\n" \
+              f"inner join {schemaname}.table_datasets td\n" \
+              "ON td.schemaname = t.TABLE_SCHEMA " \
+              "AND td.tablename = t.TABLE_NAME\n" \
+              "where t.TABLE_SCHEMA=%s\n" \
+              "group by t.table_type, t.table_name\n" \
+              "having sum(case c.column_type when 'point' then 1 " \
+              "when 'linestring' then 1 when 'polygon' then 1 " \
+              "when 'multipoint' then 1 when 'multilinestring' then 1 " \
+              "when 'multipolygon' then 1 when 'geometrycollection' then 1 " \
+              "when 'geometry' then 1 else 0 end) = 0\n" \
+              "union distinct\n" \
+              f"{Database.getCRUD(2)} null table_type, " \
+              "d.tablename table_name\n" \
+              f"FROM {schemaname}.table_datasets d\n" \
+              "WHERE (d.schemaname, d.tablename) not in\n" \
+              f"({Database.getCRUD(2)} TABLE_SCHEMA, TABLE_NAME " \
+              " FROM information_schema.TABLES " \
+              " WHERE TABLE_SCHEMA=d.schemaname " \
+              " AND TABLE_NAME=d.tablename)\n" \
+              "order by TABLE_NAME asc;"
+        # parent.appendLog(sql)
+        par = tuple([schemaname, schemaname])
+        tables = Database.readDatabase(parent, cnx, sql, par)
+        return tables
+    # /getGISTables
+
+    def setGISTables(self, tables):
+        """Save selected schema index.
+        """
+        if tables is None:
+            self.gisTables = None
+        elif len(tables) == 0:
+            self.gisTables = None
+        else:
+            self.gisTables = tables
+    # /setGISTables
 
     def requestSchemaLoad(self, parent, cnx, schemaname):
         """Checks before loading data into database schema.
@@ -605,7 +741,7 @@ class SchemasActions():
                                     schemaname, tablename,
                                     fields, geometry, key, append,
                                     directoryName, zipFileName, zip, zipDate,
-                                    vrtpath + csvFileName, fcnt)
+                                    vrtpath + csvFileName, fcnt, extents)
                         else:
                             ok = True
                             try:
@@ -631,7 +767,7 @@ class SchemasActions():
                                     schemaname, tablename,
                                     fields, geometry, key, False,
                                     directoryName, zipFileName, zip, zipDate,
-                                    vrtpath + csvFileName, fcnt)
+                                    vrtpath + csvFileName, fcnt, extents)
                         parent.appendLog(
                             f'    Process {vrtfile} complete')
 
@@ -678,7 +814,8 @@ class SchemasActions():
 
     def loadTable(self, parent, cnx, schemaname, tablename,
                   fields, geometry, key, append,
-                  directoryName, zipFileName, zip, zipDate, csvFileName, fcnt):
+                  directoryName, zipFileName, zip, zipDate, csvFileName,
+                  fcnt, extents):
         """Test if data has geometry or not.  Then call load routine.
         """
         # parent.appendLog(f'\tloadTable {schemaname}.{tablename}')  # debug
@@ -689,7 +826,7 @@ class SchemasActions():
                     parent, cnx,
                     schemaname, tablename, fields, geometry, key,
                     append, directoryName, zipFileName, zip, zipDate,
-                    csvFileName, fcnt)
+                    csvFileName, fcnt, extents)
             else:
                 parent.appendLog('    load non-geometry file')
                 self.loadTableFileDirect(
@@ -863,7 +1000,7 @@ class SchemasActions():
     def loadTableFile(self, parent, cnx,
                       schemaname, tablename, fields, geometry,
                       key, append, directoryName, zipFileName, zip, zipDate,
-                      csvFileName, fcnt):
+                      csvFileName, fcnt, extents):
         """Geometry data, so load data file row-by-row.
            Checks for valid geometry data.
         """
@@ -885,6 +1022,7 @@ class SchemasActions():
         reader = csv.DictReader(csvFile)
         cursor = Database.openSqlCursor(parent, cnx)
         sql = self.loadTableFileSql(schemaname, tablename, fields)
+        geometryNullValue = Utilities.getGeometryNullValue(geometry, extents)
         # if True:
         if cursor:
             for row in reader:
@@ -908,6 +1046,13 @@ class SchemasActions():
                             if Utilities.isGeometryField(field.fieldType):
                                 if Utilities.isNull(value):
                                     geoMissing = True
+                                    (geoFromText, val) = \
+                                        Utilities.getGeometryValue(
+                                            geometry, geometry,
+                                            geometryNullValue)
+                                    sql = sql.replace(
+                                        'ST_GeomFromText', geoFromText)
+                                    pars.append(geometryNullValue)
                                 else:
                                     geotype = value[0:value.find('(') - 1] \
                                         .rstrip().upper()
@@ -916,6 +1061,9 @@ class SchemasActions():
                                             parent, cnx,
                                             counters.readCnt, geometry, geotype,
                                             schemaname, tablename)
+                                        geometryNullValue = \
+                                            Utilities.getGeometryNullValue(
+                                                geometry, extents)
                                         (geoFromText, val) = \
                                             Utilities.getGeometryValue(
                                                 geometry, geotype, value)
@@ -924,6 +1072,13 @@ class SchemasActions():
                                         pars.append(val)
                                     else:
                                         geoMissing = True
+                                        (geoFromText, val) = \
+                                            Utilities.getGeometryValue(
+                                                geometry, geometry,
+                                                geometryNullValue)
+                                        sql = sql.replace(
+                                            'ST_GeomFromText', geoFromText)
+                                        pars.append(geometryNullValue)
                             elif Utilities.isNull(value):
                                 value = None
                                 pars.append(value)
@@ -935,21 +1090,19 @@ class SchemasActions():
                                 # may need more conversions for field types
                                 pars.append(value)
                     if geoMissing:
-                        counters.increment(counters.FAIL)
+                        counters.increment(counters.NOWHERE)
                         parent.appendLog(
-                            f'Error inserting record {counters.readCnt} '
-                            f'(id={keyValue}) into '
-                            f'{schemaname}.{tablename}'
+                            f'Record {counters.readCnt} '
+                            f'(id={keyValue})'
                             f' - Invalid, or missing, feature geometry')
-                    else:
-                        par = tuple(pars)
-                        # parent.appendLog(f"{sql}\n{par}")  # debug
-                        # self.insertFeature(
-                        #     parent, cnx, None, schemaname, tablename,
-                        #     sql, par, counters)
-                        self.insertFeature(
-                            parent, cnx, cursor, schemaname, tablename,
-                            sql, par, counters)
+                    par = tuple(pars)
+                    # parent.appendLog(f"{sql}\n{par}")  # debug
+                    # self.insertFeature(
+                    #     parent, cnx, None, schemaname, tablename,
+                    #     sql, par, counters)
+                    self.insertFeature(
+                        parent, cnx, cursor, schemaname, tablename,
+                        sql, par, counters)
                 parent.readStatus(
                     f"{schemaname}.{tablename}",
                     startTimeLoad, fcnt, counters.readCnt)
@@ -962,6 +1115,7 @@ class SchemasActions():
         parent.appendLog(
             f'        {counters.writeCnt:,} loaded'
             f'        {counters.failCnt:,} failed'
+            f'        {counters.nowhereCnt:,} missing geometry'
             f'        {counters.duplicateCnt:,} duplicates skipped')
         elapsed = Utilities.getElapsedTime(startTime)
         self.setDatasetTable(

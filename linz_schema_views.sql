@@ -5,6 +5,148 @@
 -- Created: Jun 4, 2025
 --------------------------------------------------------------------------------
 
+--DEPENDENCIES--{landonline_system_code_group landonline_system_code}
+CREATE OR REPLACE VIEW {schema}.landonline_system_codes_vw as
+select distinct  scg.code scg_code, scg.description scg_description, scg.data_type,
+ sc.code, sc.description, sc.status
+from {schema}.landonline_system_code_group scg
+ INNER JOIN {schema}.landonline_system_code sc ON sc.scg_code = scg.code
+;
+
+--DEPENDENCIES--{landonline_title_encumbrance landonline_encumbrance landonline_encumbrance_share landonline_encumbrancee}
+CREATE OR REPLACE VIEW {schema}.landonline_encumbrance_details_vw as
+SELECT ttl_title_no title_no, te.enc_id, te.status,
+ e.term, e.act_tin_id_orig, e.act_tin_id_crt, e.act_id_crt, e.act_id_orig,
+ es.act_tin_id_crt es_act_tin_id_crt, es.act_id_crt es_act_id_crt, es.act_id_ext es_act_id_ext, es.act_tin_id_ext es_act_tin_id_ext,
+  es.system_crt es_system_crt, es.system_ext es_system_ext,
+ ee.name encumbrancee
+FROM {schema}.landonline_title_encumbrance te
+ INNER JOIN {schema}.landonline_encumbrance e ON e.id = te.enc_id
+ LEFT OUTER JOIN {schema}.landonline_encumbrance_share es ON es.enc_id = e.id
+ LEFT OUTER JOIN {schema}.landonline_encumbrancee ee ON ee.ens_id = es.id
+where te.status='REGD'
+;
+
+--DEPENDENCIES--{landonline_title landonline_title_encumbrance landonline_encumbrance}
+CREATE OR REPLACE VIEW {schema}.landonline_title_encumbrances_vw as
+select distinct t.title_no, t.status title_status, t.type title_type, t.issue_date, t.guarantee_status, t.maori_land,
+ te.id title_encumbrance_id, te.enc_id encumbrance_id, te.status title_encumbrance_status,
+ e.status encumbrance_status, e.term
+from {schema}.landonline_title t
+ INNER JOIN {schema}.landonline_title_encumbrance te ON te.ttl_title_no = t.title_no
+ INNER JOIN {schema}.landonline_encumbrance e ON e.id = te.enc_id
+;
+
+--DEPENDENCIES--{landonline_encumbrance landonline_encumbrance_share landonline_encumbrancee}
+CREATE OR REPLACE VIEW {schema}.landonline_encumbrance_shares_vw as
+select distinct e.id encumbrance_id, e.status encumbrance_status, e.act_tin_id_orig, e.act_tin_id_crt, e.act_id_crt, e.act_id_orig, e.term,
+ es.id encumbrance_share_id, es.status encumbrance_share_status,
+  es.act_tin_id_crt es_act_tin_id_crt, es.act_id_crt es_act_id_crt, es.act_id_ext es_act_id_ext, es.act_tin_id_ext es_act_tin_id_ext,
+  es.system_crt es_system_crt, es.system_ext es_system_ext,
+ ee.id encumbrancee_id, ee.status encumbrancee_status, ee.name encumbrancee_name
+from {schema}.landonline_encumbrance e
+ INNER JOIN {schema}.landonline_encumbrance_share es ON e.id = es.enc_id
+ INNER JOIN {schema}.landonline_encumbrancee ee ON es.id = ee.ens_id
+;
+
+--DEPENDENCIES--{landonline_title landonline_title_memorial landonline_title_memorial_text}
+CREATE OR REPLACE VIEW {schema}.landonline_title_memorial_details_vw as
+SELECT ttl_title_no title_no, tm.id ttm_id, mmt_code, act_id_orig, act_tin_id_orig,
+  act_id_crt, act_tin_id_crt, status, tm.curr_hist_flag,
+ sequence_no, std_text, col_1_text, col_2_text, col_3_text,
+  col_4_text, col_5_text, col_6_text, col_7_text,
+ null new_title_legal_description, null new_title_reference, null easement_type, null servient_tenement,
+  null easement_area, null dominant_tenement_or_grantee, null statutory_restriction, null principal_unit,
+  null future_development_unit, null assessory_unit, null title_issued
+FROM {schema}.landonline_title_memorial tm
+INNER JOIN {schema}.landonline_title_memorial_text tmt ON tmt.ttm_id = tm.id
+where tm.curr_hist_flag='CURR'
+order by title_no, ttm_id, sequence_no
+;
+
+--DEPENDENCIES--{landonline_title landonline_title_memorial landonline_title_memorial_text nz_title_memorials_additional_text_list}
+CREATE OR REPLACE VIEW {schema}.landonline_title_memorial_details_vw as
+SELECT ttl_title_no title_no, tm.id ttm_id, mmt_code, act_id_orig, act_tin_id_orig,
+  act_id_crt, act_tin_id_crt, status, tm.curr_hist_flag,
+ sequence_no, std_text, col_1_text, col_2_text, col_3_text,
+  col_4_text, col_5_text, col_6_text, col_7_text,
+ null new_title_legal_description, null new_title_reference, null easement_type, null servient_tenement,
+  null easement_area, null dominant_tenement_or_grantee, null statutory_restriction, null principal_unit,
+  null future_development_unit, null assessory_unit, null title_issued
+FROM {schema}.landonline_title_memorial tm
+INNER JOIN {schema}.landonline_title_memorial_text tmt ON tmt.ttm_id = tm.id
+where tm.curr_hist_flag='CURR'
+UNION ALL
+SELECT ttl_title_no title_no, tm.id ttm_id, mmt_code, act_id_orig, act_tin_id_orig,
+  act_id_crt, act_tin_id_crt, status, tm.curr_hist_flag,
+ -1 sequence_no, null std_text, null col_1_text, null col_2_text, null col_3_text,
+  null col_4_text, null col_5_text, null col_6_text, null col_7_text,
+ new_title_legal_description, new_title_reference, easement_type, servient_tenement,
+  easement_area, dominant_tenement_or_grantee, statutory_restriction, principal_unit,
+  future_development_unit, assessory_unit, title_issued 
+FROM {schema}.landonline_title_memorial tm
+INNER JOIN {schema}.nz_title_memorials_additional_text_list tmx ON tmx.ttm_id = tm.id
+where tm.curr_hist_flag='CURR'
+order by title_no, ttm_id, sequence_no
+;
+
+--DEPENDENCIES--{landonline_parcel landonline_title_parcel_association landonline_title}
+CREATE OR REPLACE VIEW {schema}.landonline_parcel_titles_vw as
+select p.id par_id, p.ldt_loc_id, p.img_id, p.fen_id, p.toc_code, p.alt_id, p.area, p.nonsurvey_def,
+  p.appellation_date, p.parcel_intent, p.status parcel_status, p.total_area, p.calculated_area,
+ tp.source,
+ t.title_no, t.ldt_loc_id ttl_ldt_loc_id, t.register_type, t.ste_id, t.issue_date, t.guarantee_status, t.status title_status,
+  t.`type` title_type, t.provisional, t.sur_wrk_id, t.ttl_title_no_srs, t.ttl_title_no_head_srs, t.maori_land
+from {schema}.landonline_parcel p
+ INNER JOIN {schema}.landonline_title_parcel_association tp ON tp.par_id = p.id
+ INNER JOIN {schema}.landonline_title t ON t.title_no = tp.ttl_title_no
+ ;
+
+--DEPENDENCIES--{landonline_parcel landonline_title_parcel_association landonline_title landonline_title_estate landonline_estate_share landonline_proprietor}
+CREATE OR REPLACE VIEW {schema}.landonline_parcel_owners_vw as
+select p.id par_id, p.area, p.parcel_intent, p.status parcel_status, p.total_area, p.calculated_area,
+ t.title_no, t.status title_status, t.type title_type, t.issue_date, t.guarantee_status, t.maori_land,
+ e.`type` estate_type, e.status estate_status, e.share estate_share, e.timeshare_week_no, e.purpose, e.term,
+ es.share share, es.status share_status, es.share_memorial, es.executorship,
+ o.id owner_id, o.status owner_status, o.`type` owner_type, o.corporate_name, o.prime_surname, o.prime_other_names, o.name_suffix, o.original_flag 
+from {schema}.landonline_parcel p
+ INNER JOIN {schema}.landonline_title_parcel_association tp ON tp.par_id = p.id
+ INNER JOIN {schema}.landonline_title t ON t.title_no = tp.ttl_title_no
+ INNER JOIN {schema}.landonline_title_estate e ON e.ttl_title_no = t.title_no
+ INNER JOIN {schema}.landonline_estate_share es on es.ett_id = e.id
+ INNER JOIN {schema}.landonline_proprietor o ON o.ets_id = es.id
+;
+
+--DEPENDENCIES--{landonline_title_parcel_association landonline_title landonline_nominal_index}
+CREATE OR REPLACE VIEW {schema}.landonline_parcel_owners_list_vw as
+select tp.par_id,
+ t.title_no, t.register_type, t.issue_date, t.status title_status, t.`type` title_type, t.provisional, t.maori_land,
+ n.status owner_status, n.name_type, n.corporate_name, n.surname, n.other_names
+from {schema}.landonline_title_parcel_association tp
+ INNER JOIN {schema}.landonline_title t ON t.title_no = tp.ttl_title_no 
+ INNER JOIN {schema}.landonline_nominal_index n ON n.ttl_title_no = t.title_no 
+;
+
+--DEPENDENCIES--{landonline_title landonline_title_estate landonline_estate_share landonline_proprietor}
+CREATE OR REPLACE VIEW {schema}.landonline_title_owners_vw as
+select t.title_no, t.status title_status, t.type title_type, t.issue_date, t.guarantee_status, t.maori_land,
+ e.`type` estate_type, e.status estate_status, e.share estate_share, e.timeshare_week_no, e.purpose, e.term,
+ es.share share, es.status share_status, es.share_memorial, es.executorship,
+ o.id owner_id, o.status owner_status, o.`type` owner_type, o.corporate_name, o.prime_surname, o.prime_other_names, o.name_suffix, o.original_flag 
+from {schema}.landonline_title t
+ INNER JOIN {schema}.landonline_title_estate e ON e.ttl_title_no = t.title_no
+ INNER JOIN {schema}.landonline_estate_share es on es.ett_id = e.id
+ INNER JOIN {schema}.landonline_proprietor o ON o.ets_id = es.id
+;
+
+--DEPENDENCIES--{landonline_title landonline_nominal_index}
+CREATE OR REPLACE VIEW {schema}.landonline_title_owners_list_vw as
+select t.title_no, t.register_type, t.issue_date, t.status title_status, t.`type` title_type, t.provisional, t.maori_land,
+ n.status owner_status, n.name_type, n.corporate_name, n.surname, n.other_names
+from {schema}.landonline_title t
+ INNER JOIN {schema}.landonline_nominal_index n ON n.ttl_title_no = t.title_no 
+;
+
 --DEPENDENCIES--{nz_primary_land_parcels nz_title_parcel_association_list nz_property_titles}
 CREATE OR REPLACE VIEW {schema}.nz_parcel_titles_vw as
 select p.id parcel_id, p.appellation, p.affected_surveys, p.parcel_intent, p.topology_type, p.statutory_actions,
@@ -145,7 +287,7 @@ select distinct  t.id title_id, t.title_no, t.status title_status, t.type title_
   e.term
 from {schema}.nz_property_titles_list t
  INNER JOIN {schema}.landonline_title_encumbrance te ON t.title_no = te.ttl_title_no
- LEFT OUTER JOIN {schema}.landonline_encumbrance e ON e.id = te.enc_id
+ INNER JOIN {schema}.landonline_encumbrance e ON e.id = te.enc_id
 ;
 
 --DEPENDENCIES--{landonline_encumbrance landonline_encumbrance_share landonline_encumbrancee}
@@ -160,12 +302,57 @@ from {schema}.landonline_encumbrance e
  INNER JOIN {schema}.landonline_encumbrancee ee ON es.id = ee.ens_id
 ;
 
---DEPENDENCIES--{landonline_system_code_group landonline_system_code}
-CREATE OR REPLACE VIEW {schema}.landonline_system_codes_vw as
-select distinct  scg.code scg_code, scg.description scg_description, scg.data_type,
- sc.code, sc.description, sc.status
-from {schema}.landonline_system_code_group scg
- INNER JOIN {schema}.landonline_system_code sc ON sc.scg_code = scg.code
+--DEPENDENCIES--{landonline_title_encumbrance landonline_encumbrance landonline_encumbrance_share landonline_encumbrancee}
+CREATE OR REPLACE VIEW {schema}.nz_title_encumbrance_details_vw as
+SELECT ttl_title_no title_no, te.enc_id, te.status,
+ e.term,
+ ee.name encumbrancee
+FROM {schema}.landonline_title_encumbrance te
+ INNER JOIN {schema}.landonline_encumbrance e ON e.id = te.enc_id
+ LEFT OUTER JOIN {schema}.landonline_encumbrance_share es ON es.enc_id = e.id
+ LEFT OUTER JOIN {schema}.landonline_encumbrancee ee ON ee.ens_id = es.id
+where te.status='REGD'
+;
+
+--DEPENDENCIES--{landonline_title_memorial landonline_title_memorial_text}
+CREATE OR REPLACE VIEW {schema}.nz_title_memorial_details_vw as
+SELECT ttl_title_no title_no, tm.id ttm_id, mmt_code, act_id_orig, act_tin_id_orig,
+  act_id_crt, act_tin_id_crt, status, tm.curr_hist_flag,
+ sequence_no, std_text, col_1_text, col_2_text, col_3_text,
+  col_4_text, col_5_text, col_6_text, col_7_text,
+ null new_title_legal_description, null new_title_reference, null easement_type, null servient_tenement,
+  null easement_area, null dominant_tenement_or_grantee, null statutory_restriction, null principal_unit,
+  null future_development_unit, null assessory_unit, null title_issued
+FROM {schema}.landonline_title_memorial tm
+INNER JOIN {schema}.landonline_title_memorial_text tmt ON tmt.ttm_id = tm.id
+where tm.curr_hist_flag='CURR'
+order by title_no, ttm_id, sequence_no
+;
+
+--DEPENDENCIES--{landonline_title_memorial landonline_title_memorial_text nz_title_memorials_additional_text_list}
+CREATE OR REPLACE VIEW {schema}.nz_title_memorial_details_vw as
+SELECT ttl_title_no title_no, tm.id ttm_id, mmt_code, act_id_orig, act_tin_id_orig,
+  act_id_crt, act_tin_id_crt, status, tm.curr_hist_flag,
+ sequence_no, std_text, col_1_text, col_2_text, col_3_text,
+  col_4_text, col_5_text, col_6_text, col_7_text,
+ null new_title_legal_description, null new_title_reference, null easement_type, null servient_tenement,
+  null easement_area, null dominant_tenement_or_grantee, null statutory_restriction, null principal_unit,
+  null future_development_unit, null assessory_unit, null title_issued
+FROM {schema}.landonline_title_memorial tm
+INNER JOIN {schema}.landonline_title_memorial_text tmt ON tmt.ttm_id = tm.id
+where tm.curr_hist_flag='CURR'
+UNION ALL
+SELECT ttl_title_no title_no, tm.id ttm_id, mmt_code, act_id_orig, act_tin_id_orig,
+  act_id_crt, act_tin_id_crt, status, tm.curr_hist_flag,
+ -1 sequence_no, null std_text, null col_1_text, null col_2_text, null col_3_text,
+  null col_4_text, null col_5_text, null col_6_text, null col_7_text,
+ new_title_legal_description, new_title_reference, easement_type, servient_tenement,
+  easement_area, dominant_tenement_or_grantee, statutory_restriction, principal_unit,
+  future_development_unit, assessory_unit, title_issued 
+FROM {schema}.landonline_title_memorial tm
+INNER JOIN {schema}.nz_title_memorials_additional_text_list tmx ON tmx.ttm_id = tm.id
+where tm.curr_hist_flag='CURR'
+order by title_no, ttm_id, sequence_no
 ;
 
 --DEPENDENCIES--{nz_properties_unit_of_property nz_properties_property_title_reference nz_properties_property_address_reference nz_properties_parent_property nz_properties_perspective nz_property_titles nz_property_boundaries}

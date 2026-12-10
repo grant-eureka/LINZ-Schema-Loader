@@ -72,7 +72,9 @@ SCHEMAS = [
     ['linz',
      'LINZ Landonline (LINZ)'],
     ['linztest',
-     'LINZ Landonline (TEST)']
+     'LINZ Landonline (TEST)'],
+    ['landonline',
+     'Landonline (LINZ)']
 ]
 
 
@@ -152,6 +154,16 @@ class linz_schema_loader(QMainWindow, MainWindow, QgsMapCanvas):
             QMessageBox.StandardButton.Yes)
         self.standardNoButton = self.msgBox.button(
             QMessageBox.StandardButton.No)
+        self.databaseNullIcon = Utilities.getIcon(
+            os.path.join('images', 'database-null.png'))
+        self.databaseTableIcon = Utilities.getIcon(
+            os.path.join('images', 'database-table.png'))
+        self.databaseViewIcon = Utilities.getIcon(
+            os.path.join('images', 'database-view.png'))
+        self.geometryTableIcon = Utilities.getIcon(
+            os.path.join('images', 'geometry-table.png'))
+        self.geometryViewIcon = Utilities.getIcon(
+            os.path.join('images', 'geometry-view.png'))
         self.init()
     # /__init__
 
@@ -216,6 +228,8 @@ class linz_schema_loader(QMainWindow, MainWindow, QgsMapCanvas):
             self.doActionCreateIndexes)
         self.ui.actionCreateViews.triggered.connect(
             self.doActionCreateViews)
+        self.ui.actionDropTables.triggered.connect(
+            self.doActionDropTables)
         self.ui.actionCreateLayers.triggered.connect(
             self.doActionCreateLayers)
         self.ui.actionCreateRelations.triggered.connect(
@@ -251,6 +265,8 @@ class linz_schema_loader(QMainWindow, MainWindow, QgsMapCanvas):
             self.doActionCreateIndexes)
         self.ui.actionCreateViews.triggered.disconnect(
             self.doActionCreateViews)
+        self.ui.actionDropTables.triggered.disconnect(
+            self.doActionDropTables)
         self.ui.actionCreateLayers.triggered.disconnect(
             self.doActionCreateLayers)
         self.ui.actionCreateRelations.triggered.disconnect(
@@ -337,6 +353,8 @@ class linz_schema_loader(QMainWindow, MainWindow, QgsMapCanvas):
                     self.ui.actionCreateIndexes.setFont(fe)
                     self.ui.actionCreateViews.setEnabled(True)
                     self.ui.actionCreateViews.setFont(fe)
+                    self.ui.actionDropTables.setEnabled(True)
+                    self.ui.actionDropTables.setFont(fe)
                 else:
                     self.ui.actionCreateSchema.setEnabled(True)
                     self.ui.actionCreateSchema.setFont(fe)
@@ -350,6 +368,8 @@ class linz_schema_loader(QMainWindow, MainWindow, QgsMapCanvas):
                     self.ui.actionCreateIndexes.setFont(fd)
                     self.ui.actionCreateViews.setEnabled(False)
                     self.ui.actionCreateViews.setFont(fd)
+                    self.ui.actionDropTables.setEnabled(False)
+                    self.ui.actionDropTables.setFont(fd)
             else:
                 self.ui.actionSchemasSchema.setText("....")
                 self.ui.actionLayersSchema.setText("....")
@@ -365,6 +385,8 @@ class linz_schema_loader(QMainWindow, MainWindow, QgsMapCanvas):
                 self.ui.actionCreateIndexes.setFont(fd)
                 self.ui.actionCreateViews.setEnabled(False)
                 self.ui.actionCreateViews.setFont(fd)
+                self.ui.actionDropTables.setEnabled(False)
+                self.ui.actionDropTables.setFont(fd)
         else:
             self.ui.actionSelectSchema.setEnabled(False)
             self.ui.actionSelectSchema.setFont(fd)
@@ -380,6 +402,8 @@ class linz_schema_loader(QMainWindow, MainWindow, QgsMapCanvas):
             self.ui.actionCreateIndexes.setFont(fd)
             self.ui.actionCreateViews.setEnabled(False)
             self.ui.actionCreateViews.setFont(fd)
+            self.ui.actionDropTables.setEnabled(False)
+            self.ui.actionDropTables.setFont(fd)
 
         if HAS_QGIS and Database.isConnected(self.cnx) and self.schema:
             self.ui.actionCreateLayers.setEnabled(True)
@@ -422,10 +446,12 @@ class linz_schema_loader(QMainWindow, MainWindow, QgsMapCanvas):
             self.setLog(False)
         self.disconnectSignalSlots()
         if HAS_QGIS:
+            print(f'Closed {self.__class__.__name__}')
             if isinstance(self.app, QgsApplication):
                 self.app.exitQgis()
         else:
             if isinstance(self.app, QApplication):
+                print(f'Closed {self.__class__.__name__}')
                 self.app.exit()
     # /cleanupWhenWindowClosed
 
@@ -530,6 +556,16 @@ class linz_schema_loader(QMainWindow, MainWindow, QgsMapCanvas):
             self.schemasActions.processViews(
                 self, self.cnx, self.schema[0])
     # /doActionCreateViews
+
+    def doActionDropTables(self):
+        """Drop schema tables action.
+        """
+        self.initSchemasActions()
+        if self.checkUsername(self.sourceConfig, True):
+            self.schemasActions.requestTableDrop(
+                self, self.cnx, self.schema[0])
+            self.setMenuEnabled()
+    # /doActionDropTables
 
     def doActionCreateLayers(self):
         """Create layers menu action.

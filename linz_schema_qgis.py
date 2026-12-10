@@ -47,12 +47,14 @@ class RelationItems():
     """
 
     def __init__(self,
-                 primaryLayer, primaryField,
-                 refLayer, refField):
+                 primaryLayer, primaryField1, primaryField2,
+                 refLayer, refField1, refField2):
         self.primaryLayer = primaryLayer
-        self.primaryField = primaryField
+        self.primaryField1 = primaryField1
+        self.primaryField2 = primaryField2
         self.refLayer = refLayer
-        self.refField = refField
+        self.refField1 = refField1
+        self.refField2 = refField2
 
     def __str__(self):
         return self.text()
@@ -60,18 +62,28 @@ class RelationItems():
     def primaryLayer(self):
         return self.primaryLayer
 
-    def primaryField(self):
-        return self.primaryField
+    def primaryField1(self):
+        return self.primaryField1
+
+    def primaryField2(self):
+        return self.primaryField2
 
     def refLayer(self):
         return self.refLayer
 
-    def refField(self):
-        return self.refField
+    def refField1(self):
+        return self.refField1
+
+    def refField2(self):
+        return self.refField2
 
     def text(self):
-        return f'{self.primaryLayer} ({self.primaryField})' \
-               f' > {self.refLayer} ({self.refField})'
+        if self.primaryField2 is None:
+            return f'{self.primaryLayer} ({self.primaryField1})' \
+                   f' > {self.refLayer} ({self.refField1})'
+        return f'{self.primaryLayer} ' \
+               f'({self.primaryField1}, {self.primaryField2})' \
+               f' > {self.refLayer} ({self.refField1}, {self.refField2})'
 # /RelationItems
 
 

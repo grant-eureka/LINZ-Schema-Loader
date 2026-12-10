@@ -753,9 +753,54 @@ class Utilities():
             value = value.replace(geotype, f'{geometry}(', 1) + ')'
         if value[:13] == 'MULTIPOINT ((' \
            and value[len(value) - 2:] == '))':
-            value = value[0:12] + value[14:len(value) - 1]
+            value = value[0:12] + \
+                value[13:].replace('(', '').replace(')', '') + ")"
         return (geoFromText, value)
     # /getGeometryValue
+
+    def getGeometryNullValue(geometry, extents):
+        """Define not null value for missing geometry.
+        Shape indexes in MySQL/MariaDB can not have null values.
+        :param geometry: Geometry type given.
+        :type type: Str
+
+        :param extents: Geometry extents.
+        :type type: array [ExtentXMin, ExtentYMin, ExtentXMax, ExtentYMax]
+
+        :returns: text (wkt) of south-western most point on map,
+         or south pole if extents not defined.
+        :rtype: str
+        """
+        if extents[0] is None:
+            long = 0
+        else:
+            long = extents[0]
+        if extents[1] is None:
+            lat = -90
+        else:
+            lat = extents[1]
+        match geometry:
+            case 'POINT':
+                geoVal = f"POINT({long} {lat})"
+            case 'LINESTRING':
+                geoVal = f"LINESTRING({long} {lat},{long} {lat})"
+            case 'POLYGON':
+                geoVal = f"POLYGON(({long} {lat},{long} {lat},{long} {lat}))"
+            case 'MULTIPOINT':
+                geoVal = f"MULTIPOINT({long} {lat})"
+            case 'MULTILINESTRING':
+                geoVal = f"MULTILINESTRING(({long} {lat},{long} {lat}))"
+            case 'MULTIPOLYGON':
+                geoVal = \
+                    f"MULTIPOLYGON((({long} {lat},{long} {lat},{long} {lat})))"
+            case 'GEOMETRYCOLLECTION':
+                geoVal = "GEOMETRYCOLLECTION EMPTY"
+            case 'GEOMETRY':
+                geoVal = f"POINT({long} {lat})"
+            case _:
+                geoVal = f"POINT({long} {lat})"
+        return geoVal
+    # /getGeometryNullValue
 
     def createViewname(sql):
         """Get database view name out of sql command text.

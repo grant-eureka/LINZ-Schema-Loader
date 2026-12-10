@@ -24,7 +24,7 @@ if importlib.util.find_spec("PyQt"):
         QSizePolicy, QSpacerItem,
         QAbstractItemView, QAbstractScrollArea, QScrollArea,
         QLabel, QLineEdit, QPlainTextEdit,
-        QPushButton, QToolButton, QListWidget, QListWidgetItem,
+        QPushButton, QToolButton, QListWidget, QListWidgetItem, QListView,
         QProgressBar, QMenuBar, QStatusBar,
         QMenu, QAction,
         QDomDocument, QDomElement, QTextCursor)
@@ -43,7 +43,7 @@ else:
         QSizePolicy, QSpacerItem,
         QAbstractItemView, QAbstractScrollArea, QScrollArea,
         QLabel, QLineEdit, QPlainTextEdit,
-        QPushButton, QToolButton, QListWidget, QListWidgetItem,
+        QPushButton, QToolButton, QListWidget, QListWidgetItem, QListView,
         QProgressBar, QMenuBar, QStatusBar,
         QMenu, QAction,
         QDomDocument, QDomElement, QTextCursor)

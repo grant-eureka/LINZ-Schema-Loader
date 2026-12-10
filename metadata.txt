@@ -2,7 +2,7 @@
 
 [general]
 name=LINZ Schema Loader
-version=1.06.09
+version=1.07.00
 qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99
 supportsQt6=True
@@ -24,11 +24,20 @@ tracker=https://github.com/grant-eureka/LINZ-Schema-Loader
 repository=https://plugins.qgis.org/
 
 changelog=
+  1.07.00
+    New feature to enable the dropping of tables and views from a schema.
+    Create relationships now processes composite keys.
+    Additional relationships added from LINZ for the full Landonline data dictionary tables with composite keys.
   1.06.09
-    Additional relationships added from LINZ to include all Simplified property boundary and ownership tables.
-    Replace multiple brackets to single brackets, for MULTIPOINT text, to correct NULL shape insert error.
-    Report null shapes for nz_parcels table as SHAPE index can not be null.
-    New feature names for views now end in "View" instead of "Vw".
+    Additional relationships added from LINZ to include all simplified property boundary and ownership tables.
+    Additional relationships added from LINZ for the full Landonline data dictionary tables.
+    Correct NULL shape insert error for MULTIPOINT features.
+    Convert missing geometry values to south-western most point on map extent, to allow insert into MySQL/MariaDB indexed SHAPE field which must be NOT NULL.
+    Report null shapes for feature tables as SHAPE index must be NOT NULL.
+    Bug fix for "NoneType object is not iterable" when creating a new project.
+    New layer names for views now end in "View" instead of "Vw".
+    Fix deadlock when creating styles for an already open QGIS project when running as a plugin.
+    New view definitions.
   1.06.08
     When importing *.CSV data, convert "appellation" fields to VARCHAR when defined as String, to enable indexing.
     Analyse table indexes moved to its own method to remove repetition of SQL execute commands.
