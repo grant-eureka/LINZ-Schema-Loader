@@ -492,8 +492,12 @@ class Utilities():
         return fieldName
     # /fieldNameTranslate
 
-    def isCreateFieldIndex(fieldName, fieldType, isKey=False, fieldSrc=None):
+    def isCreateFieldIndex(tableName, fieldName, fieldType,
+                           isKey=False, fieldSrc=None):
         """Test if a field should be indexed.
+        :param tableName: Database table name.
+        :type tableName: Str
+
         :param fieldName: Database field name.
         :type fieldName: Str
 
@@ -520,11 +524,14 @@ class Utilities():
         if fieldType.upper().endswith('TEXT') or \
            fieldType.upper().endswith('LOB'):
             return False
-        return Utilities.isFieldNameIndex(fieldName)
+        return Utilities.isFieldNameIndex(tableName, fieldName)
     # /isCreateFieldIndex
 
-    def isFieldNameIndex(fieldName):
-        """Test if a field name should be indexed.
+    def isFieldNameIndex(tableName, fieldName):
+        """Test if a field name in table should be indexed.
+        :param tableName: Database table name.
+        :type tableName: Str
+
         :param fieldName: Database field name.
         :type fieldName: Str
 
@@ -533,9 +540,13 @@ class Utilities():
         """
         if fieldName is None:
             return False
+        tName = tableName.upper()
         name = fieldName.upper()
         if name.endswith('_ID') or \
            name.endswith('_ID_PARENT') or \
+           name.endswith('_ID_ORIG') or \
+           name.endswith('_ID_CRT') or \
+           name.endswith('_ID_EXT') or \
            name.endswith('TITLE_NO') or \
            name.endswith('_CODE'):
             return True
@@ -567,6 +578,10 @@ class Utilities():
            name == 'VALUATION_NO_ASSESSMENT' or \
            name == 'ORGANISATION_VALUE' or \
            name == 'TERRITORIAL_AUTHORITY':
+            return True
+        if name.startswith('TTL_TITLE_NO'):
+            return True
+        if tName.endswith('_TYPE') and name == 'TYPE':
             return True
         return False
     # /isFieldNameIndex

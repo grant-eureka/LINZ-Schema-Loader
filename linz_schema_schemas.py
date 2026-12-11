@@ -1811,7 +1811,7 @@ class SchemasActions():
                 sql = f"ALTER TABLE {schemaname}.{field[0]}\n" \
                       f"ADD SPATIAL INDEX ({field[1]});"
                 Database.executeSQL(parent, cnx, sql, silent=True)
-            elif Utilities.isCreateFieldIndex(field[1], field[3]):
+            elif Utilities.isCreateFieldIndex(field[0], field[1], field[3]):
                 parent.appendLog(f'    create index {field[1].ljust(35)}'
                                  f'  on {field[0].ljust(40)}'
                                  f'  {Utilities.getNowString()}...')
@@ -1858,6 +1858,7 @@ class SchemasActions():
                       f"ADD SPATIAL INDEX ({field.fieldName})"
                 Database.executeSQL(parent, cnx, sql, silent=True)
             elif Utilities.isCreateFieldIndex(
+                    tablename,
                     field.fieldName,
                     field.fieldType,
                     field.isKey,

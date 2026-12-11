@@ -28,6 +28,7 @@ changelog=
     New feature to enable the dropping of tables and views from a schema.
     Create relationships now processes composite keys.
     Additional relationships added from LINZ for the full Landonline data dictionary tables with composite keys.
+    Additional indexes created for LINZ full Landonline data dictionary tables.
   1.06.09
     Additional relationships added from LINZ to include all simplified property boundary and ownership tables.
     Additional relationships added from LINZ for the full Landonline data dictionary tables.

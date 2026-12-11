@@ -439,7 +439,7 @@ class FeaturesActions():
                     self.processRelationsFile(
                         parent, cnx, schemaname, reader, existingRelations)
                     csvFile.close()
-                    parent.appendLog(f'Defined relationships for {schemaname}')
+                    parent.appendLog(f'Defined relationships for {schemaname}.')
             except IOError as err:
                 parent.appendLog(
                     f'Failed to read relationships file {csvFileName}'
@@ -462,22 +462,20 @@ class FeaturesActions():
                     primaryLayers = self.getTableLayers(
                         "mysql", schemaname, primaryTable, True)
                     primaryField1 = row[1]
+                    if row[2] == "":
+                        primaryField2 = None
+                    else:
+                        primaryField2 = row[2]
+                    refTable = row[3]
+                    refLayers = self.getTableLayers(
+                        "mysql", schemaname, refTable, True)
+                    refField1 = row[4]
+                    if row[5] == "":
+                        refField2 = None
+                    else:
+                        refField2 = row[5]
                     # isPrimaryTable = Database.isTableExist(
                     #     parent, cnx, schemaname, primaryTable)
-                    if len(row) == 6:
-                        primaryField2 = row[2]
-                        refTable = row[3]
-                        refLayers = self.getTableLayers(
-                            "mysql", schemaname, refTable, True)
-                        refField1 = row[4]
-                        refField2 = row[5]
-                    else:
-                        primaryField2 = None
-                        refTable = row[2]
-                        refLayers = self.getTableLayers(
-                            "mysql", schemaname, refTable, True)
-                        refField1 = row[3]
-                        refField2 = None
                     if len(primaryLayers) > 0 and len(refLayers) > 0:
                         for primaryLayer in primaryLayers:
                             for refLayer in refLayers:
@@ -528,10 +526,11 @@ class FeaturesActions():
                                               f'{refField1},' \
                                               f'{refField2}'
                                         parent.appendLog(log)
-                cnt += 1
-        parent.appendLog(f'    {cnt} relations read.')
-        parent.appendLog(f'    {old} releations already defined.')
-        parent.appendLog(f'    {new} new relations defined.')
+                if row[0] != "":
+                    cnt += 1
+        parent.appendLog(f'    {cnt} relations read')
+        parent.appendLog(f'    {old} releations already defined')
+        parent.appendLog(f'    {new} new relations defined')
     # /processRelationsFile
 
     def isRelationExist(self, existingRelations,
@@ -567,6 +566,20 @@ class FeaturesActions():
                    relation.refLayer == primaryLayer.name() and \
                    relation.refField1 == primaryField1 and \
                    relation.refField2 == primaryField2:
+                    return True
+                if relation.primaryLayer == primaryLayer.name() and \
+                   relation.primaryField2 == primaryField1 and \
+                   relation.primaryField1 == primaryField2 and \
+                   relation.refLayer == refLayer.name() and \
+                   relation.refField2 == refField1 and \
+                   relation.refField1 == refField2:
+                    return True
+                if relation.primaryLayer == refLayer.name() and \
+                   relation.primaryField2 == refField1 and \
+                   relation.primaryField1 == refField2 and \
+                   relation.refLayer == primaryLayer.name() and \
+                   relation.refField2 == primaryField1 and \
+                   relation.refField1 == primaryField2:
                     return True
         return False
     # /isRelationExist
@@ -631,8 +644,8 @@ class FeaturesActions():
                 relationItems.append(relationItem)
 
         # for relationItem in relationItems:
-        #     parent.appendLog(f'{relationItem.text()}')
-        parent.appendLog(f'    {len(relationItems)} existing relations.')
+        #     parent.appendLog(f'{relationItem.text()}')  # debug
+        parent.appendLog(f'    {len(relationItems)} existing relations')
         return relationItems
     # /getRelations
 
